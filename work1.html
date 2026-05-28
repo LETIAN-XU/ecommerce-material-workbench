@@ -1,0 +1,1892 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电商素材工作台</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        /* Toast提示 */
+        .toast {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            background: #333;
+            color: white;
+            padding: 14px 28px;
+            border-radius: 10px;
+            font-size: 14px;
+            z-index: 2000;
+            opacity: 0;
+            transition: all 0.3s ease;
+            pointer-events: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .toast.success { background: #4caf50; }
+        .toast.error { background: #f44336; }
+        .toast.info { background: #2196f3; }
+
+        /* 导航栏 */
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .navbar .logo {
+            font-size: 20px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .navbar .logo span {
+            background: rgba(255,255,255,0.2);
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        .nav-links { display: flex; gap: 8px; }
+
+        .nav-links button {
+            background: rgba(255,255,255,0.15);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .nav-links button:hover, .nav-links button.active {
+            background: rgba(255,255,255,0.3);
+            transform: scale(1.05);
+        }
+
+        /* 主容器 */
+        .main-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 24px auto;
+            padding: 0 24px;
+            gap: 24px;
+        }
+
+        /* 左侧输入区 */
+        .input-panel {
+            flex: 1;
+            background: white;
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        }
+
+        .panel-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a1a2e;
+            margin-bottom: 24px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .form-group { margin-bottom: 20px; }
+
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .form-group label .required { color: #f44336; margin-left: 2px; }
+
+        .form-group input[type="text"],
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e8e8e8;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s;
+            background: #fafafa;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group input:invalid:not(:placeholder-shown),
+        .form-group input.error {
+            border-color: #f44336;
+            background: #fff8f8;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .form-row.single {
+            grid-template-columns: 1fr;
+        }
+
+        /* 文件上传 */
+        .upload-area {
+            border: 2px dashed #dcdcdc;
+            border-radius: 12px;
+            padding: 32px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #fafafa;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f5f7ff;
+        }
+
+        .upload-area.has-file {
+            border-color: #4caf50;
+            background: #f0fdf4;
+        }
+
+        .upload-area.dragover {
+            border-color: #667eea;
+            background: #f5f7ff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon { font-size: 36px; margin-bottom: 12px; }
+
+        .upload-text { color: #888; font-size: 14px; }
+        .upload-text strong { color: #667eea; }
+
+        .preview-images {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .preview-item {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid #e8e8e8;
+        }
+
+        .preview-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .preview-item .remove-btn {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            background: rgba(255,0,0,0.85);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            cursor: pointer;
+            font-size: 14px;
+            line-height: 22px;
+            transition: all 0.2s;
+        }
+
+        .preview-item .remove-btn:hover {
+            background: #d32f2f;
+            transform: scale(1.1);
+        }
+
+        /* 复选框 */
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 0;
+            cursor: pointer;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            accent-color: #667eea;
+            cursor: pointer;
+        }
+
+        .checkbox-group label { cursor: pointer; color: #666; font-size: 14px; }
+
+        /* 按钮 */
+        .btn-primary {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 24px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:active { transform: translateY(0); }
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+        .btn-secondary {
+            padding: 10px 20px;
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-secondary:hover { background: #667eea; color: white; }
+
+        /* 右侧预览区 */
+        .preview-panel {
+            flex: 1;
+            background: white;
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #aaa;
+        }
+
+        .empty-state .icon { font-size: 64px; margin-bottom: 16px; }
+        .empty-state h3 { font-size: 18px; margin-bottom: 8px; color: #666; }
+        .empty-state p { font-size: 14px; line-height: 1.6; }
+
+        .result-card {
+            background: #fafafa;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            border: 2px solid #e8e8e8;
+            transition: all 0.3s;
+        }
+
+        .result-card:hover { border-color: #667eea; }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .result-title { font-size: 14px; color: #888; font-weight: 500; }
+
+        .result-image {
+            width: 100%;
+            height: 250px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8eb 100%);
+            border-radius: 12px;
+            margin-bottom: 16px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .result-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .result-image.has-image {
+            background: #fafafa;
+        }
+
+        .result-image .placeholder {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .result-image .placeholder .icon {
+            font-size: 48px;
+            margin-bottom: 8px;
+        }
+
+        .result-image .placeholder p {
+            font-size: 16px;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .result-label {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            color: white;
+            padding: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .result-text {
+            background: white;
+            padding: 16px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+        }
+
+        .result-text h4 { font-size: 12px; color: #888; margin-bottom: 6px; }
+        .result-text p { font-size: 14px; color: #333; line-height: 1.6; }
+
+        .result-actions { display: flex; gap: 8px; margin-top: 16px; }
+
+        .template-panel { display: none; }
+        .template-panel.active { display: block; }
+
+        .template-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .template-card {
+            background: #fafafa;
+            border-radius: 12px;
+            padding: 20px;
+            border: 2px solid #e8e8e8;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .template-card:hover {
+            border-color: #667eea;
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.15);
+        }
+
+        .template-name { font-size: 16px; font-weight: 600; color: #333; margin-bottom: 8px; }
+
+        .template-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+
+        .template-tag {
+            background: #667eea;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+        }
+
+        .template-meta { font-size: 12px; color: #999; margin-bottom: 12px; }
+
+        .template-delete {
+            background: #ff4757;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .template-delete:hover { background: #d32f2f; transform: scale(1.05); }
+
+        /* Loading */
+        .loading { display: none; text-align: center; padding: 60px 20px; }
+        .loading.active { display: block; }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #f0f0f0;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading p { color: #888; font-size: 14px; }
+
+        /* 模态框 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active { display: flex; }
+
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            max-width: 500px;
+            width: 90%;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal h3 { font-size: 18px; margin-bottom: 20px; color: #333; }
+
+        .modal input[type="text"] {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e8e8e8;
+            border-radius: 10px;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        .modal input:focus { outline: none; border-color: #667eea; }
+
+        .modal-buttons { display: flex; gap: 12px; margin-top: 20px; }
+
+        .modal-buttons button {
+            flex: 1;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .modal-cancel { background: #f0f0f0; border: none; color: #666; }
+        .modal-cancel:hover { background: #e0e0e0; }
+
+        .modal-confirm { background: #667eea; border: none; color: white; }
+        .modal-confirm:hover { background: #5a6fd6; }
+
+        /* 测试数据入口 */
+        .test-data-section {
+            background: #fff3cd;
+            border: 2px dashed #ffc107;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+
+        .test-data-section h4 { color: #856404; margin-bottom: 12px; font-size: 14px; }
+
+        .test-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        /* Excel导入 */
+        .excel-import-section {
+            background: #e8f5e9;
+            border: 2px dashed #4caf50;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+
+        .excel-import-section h4 { color: #2e7d32; margin-bottom: 12px; font-size: 14px; }
+
+        .excel-import-section .upload-area {
+            border-color: #4caf50;
+            background: #f1f8e9;
+        }
+
+        .excel-import-section .upload-area:hover {
+            border-color: #2e7d32;
+            background: #dcedc8;
+        }
+
+        .batch-list {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 12px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            background: #fafafa;
+        }
+
+        .batch-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 16px;
+            border-bottom: 1px solid #e0e0e0;
+            font-size: 13px;
+        }
+
+        .batch-item:last-child { border-bottom: none; }
+
+        .batch-item .name { font-weight: 500; color: #333; }
+        .batch-item .meta { color: #888; font-size: 12px; }
+        .batch-item .remove-batch {
+            background: #ff5252;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .batch-item .remove-batch:hover { background: #d32f2f; }
+
+        .batch-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .btn-batch {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-batch-primary {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-batch-primary:hover { background: #388e3c; }
+
+        .btn-batch-secondary {
+            background: #ff9800;
+            color: white;
+        }
+
+        .btn-batch-secondary:hover { background: #f57c00; }
+
+        .btn-batch:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .test-btn {
+            padding: 8px 16px;
+            background: #ffc107;
+            color: #333;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .test-btn:hover { background: #ffca28; transform: translateY(-2px); }
+        .test-btn:active { transform: translateY(0); }
+
+        /* 标签输入 */
+        .tags-input {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 8px;
+            border: 2px solid #e8e8e8;
+            border-radius: 10px;
+            background: #fafafa;
+            min-height: 46px;
+        }
+
+        .tags-input:focus-within { border-color: #667eea; background: white; }
+
+        .tag {
+            background: #667eea;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .tag .remove-tag { cursor: pointer; opacity: 0.8; font-size: 14px; line-height: 1; }
+        .tag .remove-tag:hover { opacity: 1; color: #ff6b6b; }
+
+        .tags-input input {
+            flex: 1;
+            min-width: 100px;
+            border: none;
+            background: transparent;
+            padding: 4px;
+            font-size: 14px;
+        }
+
+        .tags-input input:focus { outline: none; }
+
+        /* 步骤引导 */
+        .step-guide {
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 24px;
+            border-left: 4px solid #667eea;
+        }
+
+        .step-guide h4 { color: #667eea; font-size: 14px; margin-bottom: 8px; }
+
+        .step-guide ol {
+            margin: 0;
+            padding-left: 20px;
+            color: #666;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .step-guide li { margin-bottom: 4px; }
+
+        @media (max-width: 900px) {
+            .main-container { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="toast" id="toast"></div>
+
+    <nav class="navbar">
+        <div class="logo">
+            <span>电商工具</span>
+            素材工作台
+        </div>
+        <div class="nav-links">
+            <button class="active" id="navGenerate" onclick="switchTab('generate')">生成素材</button>
+            <button id="navTemplate" onclick="switchTab('template')">模板库</button>
+        </div>
+    </nav>
+
+    <div class="main-container">
+        <div class="input-panel" id="generatePanel">
+            <h2 class="panel-title">商品信息录入</h2>
+
+            <div class="step-guide">
+                <h4>📋 使用步骤</h4>
+                <ol>
+                    <li>点击下方测试按钮，或手动填写商品信息</li>
+                    <li>点击"一键生成素材"按钮</li>
+                    <li>查看生成的标题、文案、主图</li>
+                    <li>可收藏到模板库，或下载主图</li>
+                </ol>
+            </div>
+
+            <div class="test-data-section">
+                <h4>🧪 测试数据入口 - 快速填充测试</h4>
+                <div class="test-buttons">
+                    <button class="test-btn" onclick="loadTestData(1)">复古马鞍包</button>
+                    <button class="test-btn" onclick="loadTestData(2)">运动双肩包</button>
+                    <button class="test-btn" onclick="loadTestData(3)">商务公文包</button>
+                    <button class="test-btn" onclick="loadTestData(4)">潮流胸包</button>
+                    <button class="test-btn" onclick="loadTestData(5)">美妆洁面</button>
+                </div>
+            </div>
+
+            <div class="excel-import-section" id="excelImportSection">
+                <h4>📊 Excel批量导入 - 一次处理多个商品</h4>
+                <p style="color: #666; font-size: 13px; margin-bottom: 12px;">
+                    请上传Excel文件，文件格式：.xlsx<br>
+                    列名：商品名称(必填), 类目, 品牌, 材质, 尺寸, 颜色, 适用人群, 商品特点
+                </p>
+                <div class="upload-area" id="excelUploadArea"
+                     ondragover="handleDragOver(event)"
+                     ondragleave="handleDragLeave(event)"
+                     ondrop="handleExcelDrop(event)"
+                     onclick="triggerUpload('excelFileInput')">
+                    <div class="upload-icon">📈</div>
+                    <p class="upload-text">点击上传Excel文件 或 拖拽到这里<br><strong>支持 .xlsx 格式</strong></p>
+                </div>
+                <input type="file" id="excelFileInput" accept=".xlsx" style="display:none"
+                       onchange="handleExcelUpload(this)">
+
+                <div class="batch-list" id="batchList" style="display:none;"></div>
+
+                <div class="batch-actions" id="batchActions" style="display:none;">
+                    <button class="btn-batch btn-batch-primary" id="batchGenerateBtn" onclick="generateBatch()">
+                        📦 批量生成全部
+                    </button>
+                    <button class="btn-batch btn-batch-secondary" onclick="clearBatchList()">
+                        🗑️ 清空列表
+                    </button>
+                </div>
+            </div>
+
+            <!-- 批量生成进度弹窗 -->
+            <div class="modal" id="batchProgressModal" onclick="event.stopPropagation()">
+                <div class="modal-content" onclick="event.stopPropagation()">
+                    <h3>📦 批量生成中...</h3>
+                    <div id="batchProgressContent" style="margin: 20px 0;">
+                        <p id="batchProgressText">正在处理第 0/0 个商品...</p>
+                        <div style="background: #e0e0e0; border-radius: 8px; height: 20px; margin-top: 12px;">
+                            <div id="batchProgressBar" style="background: #4caf50; height: 100%; border-radius: 8px; width: 0%; transition: width 0.3s;"></div>
+                        </div>
+                    </div>
+                    <div class="modal-buttons">
+                        <button class="modal-cancel" onclick="cancelBatchGenerate()">取消</button>
+                    </div>
+                </div>
+            </div>
+
+            <form id="productForm" onsubmit="return false;">
+                <div class="form-group">
+                    <label>商品名称 <span class="required">*</span></label>
+                    <input type="text" id="productName" placeholder="例如：2024新款轻便双肩包（必填）" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>商品类目</label>
+                        <select id="category">
+                            <option value="">请选择类目</option>
+                            <option value="bag">箱包皮具</option>
+                            <option value="clothing">服装鞋帽</option>
+                            <option value="beauty">美妆护肤</option>
+                            <option value="food">食品饮料</option>
+                            <option value="digital">数码电子</option>
+                            <option value="home">家居生活</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>品牌</label>
+                        <input type="text" id="brand" placeholder="品牌名称（选填）">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>所属店铺</label>
+                        <select id="productShop">
+                            <option value="">不指定店铺</option>
+                            <option value="抖音小店-主店">抖音小店-主店</option>
+                            <option value="抖音小店-分店1">抖音小店-分店1</option>
+                            <option value="抖音小店-分店2">抖音小店-分店2</option>
+                            <option value="淘宝旗舰店">淘宝旗舰店</option>
+                            <option value="淘宝分店">淘宝分店</option>
+                            <option value="拼多多官方店">拼多多官方店</option>
+                            <option value="京东自营店">京东自营店</option>
+                            <option value="快手小店">快手小店</option>
+                            <option value="小红书店铺">小红书店铺</option>
+                            <option value="其他">其他</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>适用人群</label>
+                        <select id="target">
+                            <option value="">请选择</option>
+                            <option value="male">男士</option>
+                            <option value="female">女士</option>
+                            <option value="unisex">通用</option>
+                            <option value="child">儿童</option>
+                            <option value="youth">青年</option>
+                            <option value="middle">中老年</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>材质</label>
+                        <input type="text" id="material" placeholder="例如：牛皮、帆布">
+                    </div>
+                    <div class="form-group">
+                        <label>尺寸</label>
+                        <input type="text" id="size" placeholder="例如：30*20*10cm">
+                    </div>
+                </div>
+
+                <div class="form-row single">
+                    <div class="form-group">
+                        <label>颜色</label>
+                        <input type="text" id="color" placeholder="例如：黑色、棕色">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>商品特点（选填）</label>
+                    <textarea id="features" rows="3" placeholder="描述商品的突出特点，如：轻便防水、大容量多功能、时尚潮流..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>商品主图（白底图/场景图）</label>
+                    <div class="upload-area" id="mainImageArea"
+                         ondragover="handleDragOver(event)"
+                         ondragleave="handleDragLeave(event)"
+                         ondrop="handleDrop(event, 'mainImageArea')"
+                         onclick="triggerUpload('mainImageInput')">
+                        <div class="upload-icon">📷</div>
+                        <p class="upload-text">点击上传 或 拖拽图片到这里<br><strong>支持 JPG/PNG，建议尺寸 800*800</strong></p>
+                    </div>
+                    <input type="file" id="mainImageInput" accept="image/*" style="display:none"
+                           onchange="handleImageUpload(this, 'mainImageArea')">
+                    <div class="preview-images" id="mainImagePreview"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>参考图（历史爆款/竞品，选填）</label>
+                    <div class="upload-area" id="refImageArea"
+                         ondragover="handleDragOver(event)"
+                         ondragleave="handleDragLeave(event)"
+                         ondrop="handleDrop(event, 'refImageArea')"
+                         onclick="triggerUpload('refImageInput')">
+                        <div class="upload-icon">🖼️</div>
+                        <p class="upload-text">点击上传 或 拖拽图片到这里<br><strong>上传你喜欢的风格参考</strong></p>
+                    </div>
+                    <input type="file" id="refImageInput" accept="image/*" style="display:none"
+                           onchange="handleImageUpload(this, 'refImageArea')">
+                    <div class="preview-images" id="refImagePreview"></div>
+                </div>
+
+                <div class="checkbox-group" onclick="toggleCheckbox('saveToLibrary')">
+                    <input type="checkbox" id="saveToLibrary">
+                    <label for="saveToLibrary">同时保存商品素材到素材库</label>
+                </div>
+
+                <button type="button" class="btn-primary" id="generateBtn" onclick="generateContent()">
+                    <span>✨</span> 一键生成素材
+                </button>
+            </form>
+        </div>
+
+        <div class="preview-panel">
+            <div id="generateContent">
+                <h2 class="panel-title">生成结果预览</h2>
+
+                <div class="empty-state" id="emptyState">
+                    <div class="icon">📦</div>
+                    <h3>暂无生成内容</h3>
+                    <p>请先在左侧填写商品信息<br>然后点击"一键生成素材"开始<br><br>💡 建议：点击上方黄色测试按钮<br>可快速填充示例数据体验功能</p>
+                </div>
+
+                <div class="loading" id="loadingState">
+                    <div class="spinner"></div>
+                    <p>AI正在生成中，请稍候...</p>
+                </div>
+
+                <div id="resultArea" style="display:none;">
+                    <div class="result-card">
+                        <div class="result-header">
+                            <span class="result-title">📸 商品主图</span>
+                        </div>
+                        <div class="result-image" id="resultImage">
+                            <div class="placeholder">
+                                <div class="icon">🖼️</div>
+                                <p>主图预览</p>
+                            </div>
+                        </div>
+                        <div class="result-actions">
+                            <button class="btn-secondary" onclick="downloadImage()">📥 下载主图</button>
+                            <button class="btn-secondary" onclick="showSaveTemplateModal()">⭐ 收藏到模板</button>
+                        </div>
+                    </div>
+
+                    <div class="result-text">
+                        <h4>🏷️ 商品标题</h4>
+                        <p id="resultTitle">-</p>
+                    </div>
+
+                    <div class="result-text">
+                        <h4>📝 卖点文案</h4>
+                        <p id="resultDesc">-</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="templateContent" class="template-panel">
+                <h2 class="panel-title">📚 我的模板库</h2>
+
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <label>按店铺筛选</label>
+                    <select id="shopFilter" onchange="renderTemplates()">
+                        <option value="">全部店铺</option>
+                        <option value="抖音小店-主店">抖音小店-主店</option>
+                        <option value="抖音小店-分店1">抖音小店-分店1</option>
+                        <option value="抖音小店-分店2">抖音小店-分店2</option>
+                        <option value="淘宝旗舰店">淘宝旗舰店</option>
+                        <option value="淘宝分店">淘宝分店</option>
+                        <option value="拼多多官方店">拼多多官方店</option>
+                        <option value="京东自营店">京东自营店</option>
+                        <option value="快手小店">快手小店</option>
+                        <option value="小红书店铺">小红书店铺</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+
+                <div class="empty-state" id="templateEmpty">
+                    <div class="icon">📚</div>
+                    <h3>暂无收藏模板</h3>
+                    <p>生成素材后，点击"⭐ 收藏到模板"<br>即可保存到模板库<br><br>模板可用于：<br>• 快速生成同类商品<br>• 保持风格一致性</p>
+                </div>
+
+                <div class="template-grid" id="templateGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 保存模板弹窗 -->
+    <div class="modal" id="saveTemplateModal" onclick="closeModalOnBackdrop(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h3>⭐ 收藏到模板库</h3>
+            <input type="text" id="templateName" placeholder="给模板起个名字，如：男包主图模板">
+            <div class="form-group" style="margin-top: 12px;">
+                <label>所属店铺（选填）</label>
+                <select id="templateShop">
+                    <option value="">不指定店铺</option>
+                    <option value="抖音小店-主店">抖音小店-主店</option>
+                    <option value="抖音小店-分店1">抖音小店-分店1</option>
+                    <option value="抖音小店-分店2">抖音小店-分店2</option>
+                    <option value="淘宝旗舰店">淘宝旗舰店</option>
+                    <option value="淘宝分店">淘宝分店</option>
+                    <option value="拼多多官方店">拼多多官方店</option>
+                    <option value="京东自营店">京东自营店</option>
+                    <option value="快手小店">快手小店</option>
+                    <option value="小红书店铺">小红书店铺</option>
+                    <option value="其他">其他</option>
+                </select>
+            </div>
+            <div class="form-group" style="margin-top: 12px;">
+                <label>标签（输入后按回车添加，如：爆款、大促、节日）</label>
+                <div class="tags-input" id="tagsInput">
+                    <input type="text" id="tagInput" placeholder="输入标签后按回车添加">
+                </div>
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-cancel" onclick="closeModal()">取消</button>
+                <button class="modal-confirm" onclick="saveTemplate()">保存模板</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模板详情弹窗 -->
+    <div class="modal" id="templateDetailModal" onclick="closeDetailModalOnBackdrop(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h3 id="detailTemplateName">模板详情</h3>
+            <div id="detailContent"></div>
+            <div class="modal-buttons">
+                <button class="modal-cancel" onclick="closeDetailModal()">关闭</button>
+                <button class="modal-confirm" onclick="applyTemplate()">应用此模板</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script>
+        // ========== 全局状态 ==========
+        let currentTab = 'generate';
+        let generatedResult = null;
+        let templates = JSON.parse(localStorage.getItem('templates') || '[]');
+        let currentTags = [];
+        let uploadedImages = { mainImage: null, refImage: null };
+        let batchProducts = [];
+        let batchGenerating = false;
+        let batchCancelFlag = false;
+
+        // ========== 店铺列表 ==========
+        const SHOP_LIST = [
+            '抖音小店-主店',
+            '抖音小店-分店1',
+            '抖音小店-分店2',
+            '淘宝旗舰店',
+            '淘宝分店',
+            '拼多多官方店',
+            '京东自营店',
+            '快手小店',
+            '小红书店铺',
+            '其他'
+        ];
+
+        // ========== Excel批量导入 ==========
+        function handleExcelDrop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].name.endsWith('.xlsx')) {
+                document.getElementById('excelFileInput').files = files;
+                handleExcelUpload(document.getElementById('excelFileInput'));
+            } else {
+                showToast('请上传 .xlsx 格式的Excel文件！', 'error');
+            }
+        }
+
+        function handleExcelUpload(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            if (!file.name.endsWith('.xlsx')) {
+                showToast('请上传 .xlsx 格式的Excel文件！', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+
+                    if (jsonData.length === 0) {
+                        showToast('Excel文件为空或格式不正确！', 'error');
+                        return;
+                    }
+
+                    batchProducts = jsonData.map((row, index) => {
+                        return {
+                            id: Date.now() + index,
+                            name: row['商品名称'] || row['name'] || '',
+                            category: mapCategory(row['类目'] || row['category'] || ''),
+                            brand: row['品牌'] || row['brand'] || '',
+                            material: row['材质'] || row['material'] || '',
+                            size: row['尺寸'] || row['size'] || '',
+                            color: row['颜色'] || row['color'] || '',
+                            target: mapTarget(row['适用人群'] || row['target'] || ''),
+                            features: row['商品特点'] || row['features'] || ''
+                        };
+                    }).filter(p => p.name.trim() !== '');
+
+                    if (batchProducts.length === 0) {
+                        showToast('未找到有效的商品名称，请检查Excel列名！', 'error');
+                        return;
+                    }
+
+                    renderBatchList();
+                    showToast(`成功导入 ${batchProducts.length} 个商品`, 'success');
+                } catch (err) {
+                    console.error('Excel解析错误:', err);
+                    showToast('Excel文件解析失败：' + err.message, 'error');
+                }
+            };
+            reader.onerror = function() {
+                showToast('文件读取失败！', 'error');
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function mapCategory(val) {
+            const map = { '箱包皮具': 'bag', 'bag': 'bag', '服装鞋帽': 'clothing', 'clothing': 'clothing',
+                         '美妆护肤': 'beauty', 'beauty': 'beauty', '食品饮料': 'food', 'food': 'food',
+                         '数码电子': 'digital', 'digital': 'digital', '家居生活': 'home', 'home': 'home' };
+            return map[val] || '';
+        }
+
+        function mapTarget(val) {
+            const map = { '男士': 'male', '男': 'male', 'male': 'male',
+                         '女士': 'female', '女': 'female', 'female': 'female',
+                         '通用': 'unisex', 'unisex': 'unisex',
+                         '儿童': 'child', 'child': 'child',
+                         '青年': 'youth', 'youth': 'youth',
+                         '中老年': 'middle', 'middle': 'middle' };
+            return map[val] || '';
+        }
+
+        function renderBatchList() {
+            const list = document.getElementById('batchList');
+            const actions = document.getElementById('batchActions');
+
+            if (batchProducts.length === 0) {
+                list.style.display = 'none';
+                actions.style.display = 'none';
+                return;
+            }
+
+            list.style.display = 'block';
+            actions.style.display = 'flex';
+
+            list.innerHTML = batchProducts.map((p, i) => `
+                <div class="batch-item">
+                    <div>
+                        <div class="name">${escapeHtml(p.name)}</div>
+                        <div class="meta">${getCategoryLabel(p.category)} | ${p.brand || '无品牌'} | ${p.features || '无特点'}</div>
+                    </div>
+                    <button class="remove-batch" onclick="removeBatchItem(${i})">删除</button>
+                </div>
+            `).join('');
+        }
+
+        function getCategoryLabel(cat) {
+            const labels = { 'bag': '箱包皮具', 'clothing': '服装鞋帽', 'beauty': '美妆护肤',
+                            'food': '食品饮料', 'digital': '数码电子', 'home': '家居生活' };
+            return labels[cat] || '未分类';
+        }
+
+        function removeBatchItem(index) {
+            batchProducts.splice(index, 1);
+            renderBatchList();
+        }
+
+        function clearBatchList() {
+            batchProducts = [];
+            renderBatchList();
+            document.getElementById('excelFileInput').value = '';
+            showToast('已清空批量列表', 'info');
+        }
+
+        async function generateBatch() {
+            if (batchProducts.length === 0) {
+                showToast('请先导入商品数据', 'error');
+                return;
+            }
+
+            batchGenerating = true;
+            batchCancelFlag = false;
+            const modal = document.getElementById('batchProgressModal');
+            const progressText = document.getElementById('batchProgressText');
+            const progressBar = document.getElementById('batchProgressBar');
+            const total = batchProducts.length;
+
+            modal.classList.add('active');
+            document.getElementById('batchGenerateBtn').disabled = true;
+
+            const results = [];
+
+            for (let i = 0; i < total; i++) {
+                if (batchCancelFlag) break;
+
+                const p = batchProducts[i];
+                progressText.textContent = `正在处理第 ${i + 1}/${total} 个商品：${p.name}`;
+                progressBar.style.width = `${((i + 1) / total) * 100}%`;
+
+                try {
+                    const result = await generateSingleProduct(p);
+                    results.push({ ...p, ...result, success: true });
+                } catch (err) {
+                    console.error(`生成失败 ${p.name}:`, err);
+                    results.push({ ...p, success: false, error: err.message });
+                    showToast(`商品「${p.name}」生成失败：${err.message}`, 'error');
+                }
+
+                await new Promise(r => setTimeout(r, 500));
+            }
+
+            modal.classList.remove('active');
+            document.getElementById('batchGenerateBtn').disabled = false;
+            batchGenerating = false;
+
+            const successCount = results.filter(r => r.success).length;
+            showToast(`批量生成完成：成功 ${successCount}/${total} 个`, successCount === total ? 'success' : 'warning');
+
+            // 将成功的批量结果保存到模板库
+            const successfulResults = results.filter(r => r.success);
+            successfulResults.forEach(r => {
+                const template = {
+                    id: Date.now() + Math.random(),
+                    name: r.name + ' (批量)',
+                    shop: r.shop || '',
+                    tags: ['批量生成'],
+                    title: r.title,
+                    desc: r.desc,
+                    mainTagline: r.mainTagline,
+                    mainImage: r.mainImage,
+                    createdAt: new Date().toLocaleString()
+                };
+                templates.push(template);
+            });
+            localStorage.setItem('templates', JSON.stringify(templates));
+
+            localStorage.setItem('batchResults', JSON.stringify(results));
+            switchTab('template');
+        }
+
+        async function generateSingleProduct(product) {
+            const targetLabel = product.target === 'male' ? '男士' : product.target === 'female' ? '女士' : '';
+            const categoryLabel = product.category === 'bag' ? '包包' : '好物';
+            const targetTitle = product.target === 'female' ? '仙女' : product.target === 'male' ? '男神' : product.target === 'youth' ? '学生党' : '';
+
+            const titleTemplates = [
+                (product.brand || '') + ' ' + product.name + ' ' + (product.material || '') + ' ' + (product.color || '') + ' ' + targetLabel + '爆款',
+                (targetTitle ? targetTitle + '同款' : '') + ' ' + product.name + ' 时尚' + categoryLabel,
+                (product.features ? product.features.split(/[，,]/)[0] : '') + ' ' + product.name + ' 抖音热卖款'
+            ];
+            const title = titleTemplates[Math.floor(Math.random() * titleTemplates.length)];
+
+            const materialDesc = product.material ? '采用优质' + product.material + '，' : '';
+            const featureDesc = product.features || '品质保证，做工精细';
+            const colorDesc = product.color ? product.color + '色系' : '';
+            const targetDesc = product.target === 'female' ? '女神' : product.target === 'male' ? '男神' : product.target === 'youth' ? '学生党' : '买家';
+
+            const descTemplates = [
+                materialDesc + featureDesc + '，' + colorDesc + '时尚百搭，' + targetDesc + '必备款！',
+                featureDesc + '，' + (product.brand ? '品牌保证' : '') + '，上身效果超赞，' + targetDesc + '强烈推荐！'
+            ];
+            const desc = descTemplates[Math.floor(Math.random() * descTemplates.length)];
+
+            // 构建AI绘图提示词并生成图片
+            const imagePrompt = buildImagePrompt(product.name, product.brand, product.material, product.color, product.target, product.features, product.category);
+            let mainImage = null;
+            try {
+                mainImage = await generateAIImage(imagePrompt);
+            } catch (err) {
+                console.error('批量生成图片失败:', err);
+            }
+
+            return { title, desc, mainTagline: product.features ? product.features.split(/[，,]/)[0] : '爆款热卖', mainImage };
+        }
+
+        function cancelBatchGenerate() {
+            batchCancelFlag = true;
+            showToast('正在取消...', 'info');
+        }
+
+        // ========== Toast提示 ==========
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast ' + type;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // ========== 切换Tab ==========
+        function switchTab(tab) {
+            currentTab = tab;
+            document.getElementById('navGenerate').classList.toggle('active', tab === 'generate');
+            document.getElementById('navTemplate').classList.toggle('active', tab === 'template');
+
+            if (tab === 'generate') {
+                document.getElementById('generateContent').style.display = 'block';
+                document.getElementById('templateContent').classList.remove('active');
+            } else {
+                document.getElementById('generateContent').style.display = 'none';
+                document.getElementById('templateContent').classList.add('active');
+                renderTemplates();
+            }
+        }
+
+        // ========== 触发上传 ==========
+        function triggerUpload(inputId) {
+            document.getElementById(inputId).click();
+        }
+
+        // ========== 拖拽上传 ==========
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('dragover');
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('dragover');
+        }
+
+        function handleDrop(e, areaId) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                const input = document.getElementById(areaId === 'mainImageArea' ? 'mainImageInput' : 'refImageInput');
+                input.files = files;
+                handleImageUpload(input, areaId);
+            }
+        }
+
+        // ========== 图片上传处理 ==========
+        function handleImageUpload(input, areaId) {
+            const file = input.files[0];
+            if (!file) {
+                console.log('DEBUG: 没有选择文件');
+                return;
+            }
+
+            console.log('DEBUG: 选择了文件', file.name, file.size, file.type);
+
+            if (!file.type.startsWith('image/')) {
+                showToast('请上传图片文件！', 'error');
+                return;
+            }
+
+            if (file.size > 5 * 1024 * 1024) {
+                showToast('图片大小不能超过5MB！', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const imageData = e.target.result;
+                console.log('DEBUG: 图片读取成功, length=', imageData.length);
+                if (areaId === 'mainImageArea') {
+                    uploadedImages.mainImage = imageData;
+                    console.log('DEBUG: 设置 uploadedImages.mainImage 成功');
+                    document.getElementById('mainImageArea').classList.add('has-file');
+                    document.getElementById('mainImagePreview').innerHTML =
+                        '<div class="preview-item"><img src="' + imageData + '" alt="主图">' +
+                        '<button type="button" class="remove-btn" onclick="event.stopPropagation(); removeImage(\'mainImage\')">×</button></div>';
+                    showToast('主图上传成功！', 'success');
+                } else {
+                    uploadedImages.refImage = imageData;
+                    document.getElementById('refImageArea').classList.add('has-file');
+                    document.getElementById('refImagePreview').innerHTML =
+                        '<div class="preview-item"><img src="' + imageData + '" alt="参考图">' +
+                        '<button type="button" class="remove-btn" onclick="event.stopPropagation(); removeImage(\'refImage\')">×</button></div>';
+                    showToast('参考图上传成功！', 'success');
+                }
+            };
+            reader.onerror = function() { showToast('图片读取失败，请重试！', 'error'); };
+            reader.readAsDataURL(file);
+        }
+
+        function removeImage(type) {
+            if (type === 'mainImage') {
+                uploadedImages.mainImage = null;
+                document.getElementById('mainImageArea').classList.remove('has-file');
+                document.getElementById('mainImagePreview').innerHTML = '';
+                document.getElementById('mainImageInput').value = '';
+                showToast('主图已移除', 'info');
+            } else {
+                uploadedImages.refImage = null;
+                document.getElementById('refImageArea').classList.remove('has-file');
+                document.getElementById('refImagePreview').innerHTML = '';
+                document.getElementById('refImageInput').value = '';
+                showToast('参考图已移除', 'info');
+            }
+        }
+
+        // ========== 复选框 ==========
+        function toggleCheckbox(id) {
+            document.getElementById(id).checked = !document.getElementById(id).checked;
+        }
+
+        // ========== 加载测试数据 ==========
+        function loadTestData(id) {
+            const testData = {
+                1: { name: '复古港风马鞍包', category: 'bag', brand: '时光纪', material: '真皮', size: '25*18*8cm', color: '棕色', target: 'female', features: '头层牛皮，复古五金，复古邮差包款式', shop: '抖音小店-主店' },
+                2: { name: '轻便运动双肩包', category: 'bag', brand: '越界', material: '尼龙', size: '40*30*15cm', color: '黑色', target: 'unisex', features: '防水面料，背部透气孔，大容量多分层', shop: '淘宝旗舰店' },
+                3: { name: '商务手提公文包', category: 'bag', brand: '仕奈', material: 'PU皮', size: '38*28*10cm', color: '黑色', target: 'male', features: '简约商务风，适合14寸笔记本，多功能收纳', shop: '拼多多官方店' },
+                4: { name: '韩版潮流胸包', category: 'bag', brand: '牧之年华', material: '帆布', size: '20*15*5cm', color: '军绿色', target: 'youth', features: 'ins超火款式，情侣款，百搭潮牌', shop: '小红书店铺' },
+                5: { name: '氨基酸洁面乳', category: 'beauty', brand: '水妍素', material: '氨基酸配方', size: '100ml', color: '白色', target: 'female', features: '温和清洁，深层补水，敏感肌可用', shop: '抖音小店-分店1' }
+            };
+
+            const data = testData[id];
+            if (!data) return;
+
+            removeImage('mainImage');
+            removeImage('refImage');
+
+            document.getElementById('productName').value = data.name;
+            document.getElementById('category').value = data.category;
+            document.getElementById('brand').value = data.brand;
+            document.getElementById('material').value = data.material;
+            document.getElementById('size').value = data.size;
+            document.getElementById('color').value = data.color;
+            document.getElementById('target').value = data.target;
+            document.getElementById('features').value = data.features;
+            document.getElementById('productShop').value = data.shop || '';
+
+            showToast('已加载：' + data.name, 'success');
+        }
+
+        // ========== 生成内容 ==========
+        function generateContent() {
+            const name = document.getElementById('productName').value.trim();
+
+            if (!name) {
+                showToast('请输入商品名称（必填）', 'error');
+                document.getElementById('productName').focus();
+                document.getElementById('productName').classList.add('error');
+                setTimeout(() => document.getElementById('productName').classList.remove('error'), 2000);
+                return;
+            }
+
+            const btn = document.getElementById('generateBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span>⏳</span> AI生成中...';
+
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('resultArea').style.display = 'none';
+            document.getElementById('loadingState').classList.add('active');
+
+            // 收集商品信息
+            const category = document.getElementById('category').value;
+            const brand = document.getElementById('brand').value;
+            const material = document.getElementById('material').value;
+            const color = document.getElementById('color').value;
+            const target = document.getElementById('target').value;
+            const features = document.getElementById('features').value;
+
+            const targetLabel = target === 'male' ? '男士' : target === 'female' ? '女士' : '';
+            const categoryLabel = category === 'bag' ? '包包' : '好物';
+            const targetTitle = target === 'female' ? '仙女' : target === 'male' ? '男神' : target === 'youth' ? '学生党' : '';
+
+            // 生成标题
+            const titleTemplates = [
+                (brand || '') + ' ' + name + ' ' + (material || '') + ' ' + (color || '') + ' ' + targetLabel + '爆款',
+                (targetTitle ? targetTitle + '同款' : '') + ' ' + name + ' 时尚' + categoryLabel,
+                (features ? features.split('，')[0] : '') + ' ' + name + ' 抖音热卖款',
+                (brand || '') + name + ' ' + (color || '') + ' 2024新款 ' + (targetTitle || '') + '首选'
+            ];
+            const title = titleTemplates[Math.floor(Math.random() * titleTemplates.length)];
+
+            // 生成卖点文案
+            const materialDesc = material ? '采用优质' + material + '，' : '';
+            const featureDesc = features || '品质保证，做工精细';
+            const colorDesc = color ? color + '色系' : '';
+            const targetDesc = target === 'female' ? '女神' : target === 'male' ? '男神' : target === 'youth' ? '学生党' : '买家';
+
+            const descTemplates = [
+                materialDesc + featureDesc + '，' + colorDesc + '时尚百搭，' + targetDesc + '必备款！',
+                featureDesc + '，' + (brand ? '品牌保证' : '') + '，上身效果超赞，' + targetDesc + '强烈推荐！',
+                (material ? material + '材质' : '优质面料') + '，' + (features ? features.replace(/，/g, '；') : '细节到位') + '，' + colorDesc + '更显气质，错过等一年！'
+            ];
+            const desc = descTemplates[Math.floor(Math.random() * descTemplates.length)];
+
+            const featureFirst = features ? features.split('，')[0] : '';
+            const mainTaglines = [
+                featureFirst || '爆款热卖',
+                (brand || '精品') + name,
+                color ? color + '系更时尚' : '新款上市'
+            ];
+            const mainTagline = mainTaglines[Math.floor(Math.random() * mainTaglines.length)];
+
+            // 构建AI绘图提示词
+            const imagePrompt = buildImagePrompt(name, brand, material, color, target, features, category);
+
+            // 调用MiniMax API生成图片
+            generateAIImage(imagePrompt)
+                .then(aiImageUrl => {
+                    // 保存结果
+                    generatedResult = {
+                        name, category, brand, material,
+                        size: document.getElementById('size').value,
+                        color, target, features,
+                        shop: document.getElementById('productShop').value,
+                        title, desc, mainTagline,
+                        mainImage: aiImageUrl || uploadedImages.mainImage,
+                        refImage: uploadedImages.refImage,
+                        saveToLibrary: document.getElementById('saveToLibrary').checked
+                    };
+
+                    renderResult();
+
+                    if (generatedResult.saveToLibrary) {
+                        saveToMaterialLibrary();
+                    }
+
+                    btn.disabled = false;
+                    btn.innerHTML = '<span>✨</span> 一键生成素材';
+                    document.getElementById('loadingState').classList.remove('active');
+                    document.getElementById('resultArea').style.display = 'block';
+
+                    showToast('生成成功！可以预览或收藏模板', 'success');
+                })
+                .catch(error => {
+                    console.error('AI生成失败:', error);
+                    showToast('AI生成失败：' + error.message + '，使用默认展示', 'error');
+
+                    // 即使失败也显示文字内容
+                    generatedResult = {
+                        name, category, brand, material,
+                        size: document.getElementById('size').value,
+                        color, target, features,
+                        shop: document.getElementById('productShop').value,
+                        title, desc, mainTagline,
+                        mainImage: uploadedImages.mainImage,
+                        refImage: uploadedImages.refImage,
+                        saveToLibrary: document.getElementById('saveToLibrary').checked,
+                        error: error.message
+                    };
+
+                    renderResult();
+
+                    btn.disabled = false;
+                    btn.innerHTML = '<span>✨</span> 一键生成素材';
+                    document.getElementById('loadingState').classList.remove('active');
+                    document.getElementById('resultArea').style.display = 'block';
+                });
+        }
+
+        // ========== 构建AI绘图提示词 ==========
+        function buildImagePrompt(name, brand, material, color, target, features, category) {
+            const categoryText = category === 'bag' ? '包包' : category === 'beauty' ? '美妆产品' : '商品';
+            const targetText = target === 'female' ? '女性' : target === 'male' ? '男性' : '通用';
+
+            let prompt = `E-commerce product showcase image, ${categoryText} on clean white background, product centered, `;
+            prompt += `product name: ${name}, `;
+            if (brand) prompt += `brand: ${brand}, `;
+            if (material) prompt += `material: ${material}, `;
+            if (color) prompt += `color: ${color}, `;
+            if (features) prompt += `features: ${features.split('，').join(', ')}, `;
+            prompt += `target audience: ${targetText}, `;
+            prompt += `modern minimalist style, Douyin/e-commerce ready, high quality product photography, soft lighting, clean composition`;
+
+            return prompt;
+        }
+
+        // ========== AI图片生成配置 ==========
+        const IMAGE_API_CONFIG = {
+            seedream: {
+                endpoint: '/generate'
+            }
+        };
+
+        // ========== 调用Seedream AI生成图片 ==========
+        async function generateAIImage(prompt) {
+            return await generateSeedreamImage(prompt);
+        }
+
+        // ========== Seedream 即梦 API (通过本地中转) ==========
+        async function generateSeedreamImage(prompt, refImages = []) {
+            const requestBody = {
+                model: 'doubao-seedream-4-5-251128',
+                prompt: prompt,
+                response_format: 'url',
+                size: '1024x1024',
+                stream: false,
+                watermark: false
+            };
+
+            if (refImages.length > 0) {
+                requestBody.image = refImages;
+                requestBody.sequential_image_generation = 'disabled';
+            }
+
+            const response = await fetch(IMAGE_API_CONFIG.seedream.endpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(requestBody)
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                let errorDetail = errorText;
+                try {
+                    const errorJson = JSON.parse(errorText);
+                    errorDetail = errorJson.error?.message || errorJson.error?.code || JSON.stringify(errorJson);
+                } catch (e) {}
+                throw new Error('API错误 [HTTP ' + response.status + ']: ' + errorDetail);
+            }
+
+            const data = await response.json();
+
+            if (data.data && data.data[0] && data.data[0].url) {
+                return data.data[0].url;
+            }
+
+            if (data.error) {
+                throw new Error('API业务错误: ' + (data.error.message || JSON.stringify(data.error)));
+            }
+
+            throw new Error('未获取到生成的图片');
+        }
+
+        // ========== 渲染生成结果 ==========
+        function renderResult() {
+            if (!generatedResult) return;
+
+            const resultImage = document.getElementById('resultImage');
+            resultImage.classList.remove('has-image');
+            resultImage.style.background = 'linear-gradient(135deg, #f5f7fa 0%, #e4e8eb 100%)';
+
+            console.log('DEBUG renderResult: generatedResult.mainImage =', generatedResult.mainImage ? '有图片' : '无图片');
+
+            if (generatedResult.mainImage) {
+                resultImage.classList.add('has-image');
+                resultImage.innerHTML = '<img src="' + generatedResult.mainImage + '" alt="商品主图"><div class="result-label">' + escapeHtml(generatedResult.mainTagline) + '</div>';
+            } else {
+                resultImage.innerHTML = '<div class="placeholder"><div class="icon">🖼️</div><p>' + escapeHtml(generatedResult.mainTagline) + '</p></div><div class="result-label">' + escapeHtml(generatedResult.mainTagline) + '</div>';
+            }
+
+            document.getElementById('resultTitle').textContent = generatedResult.title;
+            document.getElementById('resultDesc').textContent = generatedResult.desc;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ========== 下载主图 ==========
+        function downloadImage() {
+            showToast('实际项目可使用html2canvas库将主图转成图片下载', 'info');
+        }
+
+        // ========== 保存到素材库 ==========
+        function saveToMaterialLibrary() {
+            console.log('素材已保存到素材库:', generatedResult.name);
+        }
+
+        // ========== 保存模板 ==========
+        function showSaveTemplateModal() {
+            if (!generatedResult) {
+                showToast('请先生成素材后再收藏', 'error');
+                return;
+            }
+            document.getElementById('templateName').value = generatedResult.name + '模板';
+            document.getElementById('saveTemplateModal').classList.add('active');
+            currentTags = [];
+            document.getElementById('tagsInput').innerHTML = '<input type="text" id="tagInput" placeholder="输入标签后按回车添加">';
+            setupTagInput();
+            document.getElementById('templateName').focus();
+        }
+
+        function closeModal() {
+            document.getElementById('saveTemplateModal').classList.remove('active');
+        }
+
+        function closeModalOnBackdrop(e) {
+            if (e.target.id === 'saveTemplateModal') closeModal();
+        }
+
+        function closeDetailModal() {
+            document.getElementById('templateDetailModal').classList.remove('active');
+        }
+
+        function closeDetailModalOnBackdrop(e) {
+            if (e.target.id === 'templateDetailModal') closeDetailModal();
+        }
+
+        // ========== 标签输入 ==========
+        function setupTagInput() {
+            const input = document.getElementById('tagInput');
+            if (!input) return;
+
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const val = this.value.trim().replace(/[<>]/g, '');
+                    if (val && !currentTags.includes(val) && currentTags.length < 5) {
+                        currentTags.push(val);
+                        renderTags();
+                    } else if (currentTags.length >= 5) {
+                        showToast('最多添加5个标签', 'info');
+                    }
+                    this.value = '';
+                }
+            });
+        }
+
+        function renderTags() {
+            const container = document.getElementById('tagsInput');
+            container.innerHTML = currentTags.map(tag =>
+                '<span class="tag">' + escapeHtml(tag) + '<span class="remove-tag" onclick="removeTag(\'' + escapeHtml(tag).replace(/'/g, "\\'") + '\')">×</span></span>'
+            ).join('') + '<input type="text" id="tagInput" placeholder="输入标签后按回车">';
+            setupTagInput();
+            const newInput = document.getElementById('tagInput');
+            if (newInput) newInput.focus();
+        }
+
+        function removeTag(tag) {
+            currentTags = currentTags.filter(t => t !== tag);
+            renderTags();
+        }
+
+        function saveTemplate() {
+            const name = document.getElementById('templateName').value.trim().replace(/[<>]/g, '');
+
+            if (!name) {
+                showToast('请输入模板名称', 'error');
+                document.getElementById('templateName').focus();
+                return;
+            }
+
+            if (name.length > 30) {
+                showToast('模板名称不能超过30个字符', 'error');
+                return;
+            }
+
+            const shop = document.getElementById('templateShop').value;
+
+            const template = {
+                id: Date.now(),
+                name,
+                shop,
+                tags: [...currentTags],
+                ...generatedResult,
+                createdAt: new Date().toLocaleString()
+            };
+
+            templates.push(template);
+            localStorage.setItem('templates', JSON.stringify(templates));
+
+            closeModal();
+            showToast('模板保存成功！可以在模板库查看', 'success');
+        }
+
+        // ========== 渲染模板列表 ==========
+        function renderTemplates() {
+            const grid = document.getElementById('templateGrid');
+            const empty = document.getElementById('templateEmpty');
+            const shopFilter = document.getElementById('shopFilter')?.value || '';
+
+            let filteredTemplates = templates;
+            if (shopFilter) {
+                filteredTemplates = templates.filter(t => t.shop === shopFilter);
+            }
+
+            if (filteredTemplates.length === 0) {
+                grid.style.display = 'none';
+                empty.style.display = 'block';
+                empty.querySelector('p').innerHTML = shopFilter
+                    ? '该店铺暂无收藏模板<br>可以切换店铺或去生成新模板'
+                    : '暂无收藏模板<br>生成素材后，点击"⭐ 收藏到模板"';
+                return;
+            }
+
+            grid.style.display = 'grid';
+            empty.style.display = 'none';
+
+            grid.innerHTML = filteredTemplates.map(t =>
+                '<div class="template-card" onclick="showTemplateDetail(' + t.id + ')">' +
+                '<div class="template-name">' + escapeHtml(t.name) + '</div>' +
+                (t.shop ? '<div style="color:#667eea;font-size:12px;margin-bottom:4px;">🏪 ' + escapeHtml(t.shop) + '</div>' : '') +
+                '<div class="template-tags">' + (t.tags || []).map(tag => '<span class="template-tag">' + escapeHtml(tag) + '</span>').join('') + '</div>' +
+                '<div class="template-meta">创建于 ' + t.createdAt + '</div>' +
+                '<button class="template-delete" onclick="event.stopPropagation(); deleteTemplate(' + t.id + ')">🗑️ 删除</button>' +
+                '</div>'
+            ).join('');
+        }
+
+        // ========== 模板详情 ==========
+        function showTemplateDetail(id) {
+            const template = templates.find(t => t.id === id);
+            if (!template) {
+                showToast('模板不存在或已被删除', 'error');
+                return;
+            }
+
+            document.getElementById('detailTemplateName').textContent = template.name;
+            let shopInfo = '';
+            if (template.shop) {
+                shopInfo = '<div class="result-text"><h4>🏪 所属店铺</h4><p>' + escapeHtml(template.shop) + '</p></div>';
+            }
+            document.getElementById('detailContent').innerHTML =
+                shopInfo +
+                '<div class="result-text"><h4>🏷️ 标题模板</h4><p>' + escapeHtml(template.title || '-') + '</p></div>' +
+                '<div class="result-text"><h4>📝 文案模板</h4><p>' + escapeHtml(template.desc || '-') + '</p></div>' +
+                '<div class="result-text"><h4>🏷️ 主图标签</h4><p>' + escapeHtml(template.mainTagline || '-') + '</p></div>';
+
+            window.currentTemplateId = id;
+            document.getElementById('templateDetailModal').classList.add('active');
+        }
+
+        // ========== 应用模板 ==========
+        function applyTemplate() {
+            const template = templates.find(t => t.id === window.currentTemplateId);
+            if (!template) {
+                showToast('模板不存在', 'error');
+                return;
+            }
+
+            clearForm();
+            document.getElementById('features').value = template.features || '';
+
+            closeDetailModal();
+            switchTab('generate');
+
+            showToast('已加载模板"' + template.name + '"的特点，请填写新商品名称', 'success');
+        }
+
+        function clearForm() {
+            document.getElementById('productName').value = '';
+            document.getElementById('category').value = '';
+            document.getElementById('brand').value = '';
+            document.getElementById('material').value = '';
+            document.getElementById('size').value = '';
+            document.getElementById('color').value = '';
+            document.getElementById('target').value = '';
+            document.getElementById('features').value = '';
+            removeImage('mainImage');
+            removeImage('refImage');
+            document.getElementById('saveToLibrary').checked = false;
+            document.getElementById('resultArea').style.display = 'none';
+            document.getElementById('emptyState').style.display = 'block';
+        }
+
+        // ========== 删除模板 ==========
+        function deleteTemplate(id) {
+            const template = templates.find(t => t.id === id);
+            if (!template) return;
+
+            if (confirm('确定要删除模板"' + template.name + '"吗？')) {
+                templates = templates.filter(t => t.id !== id);
+                localStorage.setItem('templates', JSON.stringify(templates));
+                renderTemplates();
+                showToast('模板已删除', 'success');
+            }
+        }
+
+        // ========== 初始化 ==========
+        document.addEventListener('DOMContentLoaded', function() {
+            setupTagInput();
+            renderTemplates();
+        });
+
+        // ESC关闭弹窗
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeModal();
+                closeDetailModal();
+            }
+        });
+    </script>
+</body>
+</html>
