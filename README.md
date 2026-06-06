@@ -8,6 +8,7 @@
 - Excel 批量导入商品数据
 - 本地模板库收藏与店铺筛选
 - 本地 Python 代理调用火山方舟 Seedream 图片生成接口
+- 健康检查与服务端错误处理
 
 ## 文件说明
 
@@ -43,6 +44,22 @@ python3 work1.py
 ```text
 http://localhost:5188
 ```
+
+健康检查：
+
+```bash
+curl http://localhost:5188/health
+```
+
+## 测试
+
+基础功能测试不依赖真实 API Key：
+
+```bash
+python3 -m unittest discover
+```
+
+测试覆盖首页静态资源、健康检查、无效接口、非法请求和未配置图片服务时的错误提示。真实 AI 图片生成仍需要有效的火山方舟 API Key。
 
 ## 使用说明
 
